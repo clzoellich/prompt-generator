@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KI im Verein – Gratis Prompt-Generator</title>
+<style>
+  :root {
+    --bg:       #0F0E1C;
+    --bg2:      #1A1830;
+    --bg3:      #232140;
+    --gold:     #F5C518;
+    --gold-dim: #C8A010;
+    --gold-bg:  rgba(245,197,24,0.08);
+    --gold-brd: rgba(245,197,24,0.25);
+    --white:    #FFFFFF;
+    --grey1:    #C8D8EE;
+    --grey2:    #8899BB;
+    --grey3:    #445566;
+    --green:    #2ECC71;
+    --radius:   10px;
+    --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--bg2);
+    border-bottom: 3px solid var(--gold);
+    padding: 28px 24px 22px;
+    text-align: center;
+  }
+  .logo-badge {
+    display: inline-block;
+    background: var(--gold);
+    color: var(--bg);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  header h1 {
+    font-size: clamp(24px, 5vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+  header h1 span { color: var(--gold); }
+  header p {
+    color: var(--grey1);
+    font-size: clamp(13px, 2.5vw, 16px);
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  /* ── MAIN ── */
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+
+  /* ── STEP ── */
+  .step {
+    background: var(--bg2);
+    border: 1px solid var(--bg3);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+    transition: border-color 0.2s;
+  }
+  .step.active { border-color: var(--gold-brd); }
+
+  .step-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .step-num {
+    width: 32px; height: 32px;
+    background: var(--gold);
+    color: var(--bg);
+    border-radius: 50%;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.3px;
+  }
+
+  /* ── CATEGORY GRID ── */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .cat-btn {
+    background: var(--bg3);
+    border: 1.5px solid var(--grey3);
+    border-radius: 8px;
+    color: var(--grey1);
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 12px 10px;
+    text-align: center;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .cat-btn:hover { border-color: var(--gold-dim); color: var(--white); }
+  .cat-btn.selected {
+    background: var(--gold-bg);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .cat-icon { font-size: 22px; }
+
+  /* ── INPUTS ── */
+  .fields { display: grid; gap: 14px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--grey2);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .field input, .field select {
+    width: 100%;
+    background: var(--bg3);
+    border: 1.5px solid var(--grey3);
+    border-radius: 8px;
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 14px;
+    padding: 11px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--gold);
+  }
+  .field input::placeholder { color: var(--grey3); }
+  .field select option { background: var(--bg2); }
+
+  /* ── GENERATE BTN ── */
+  .gen-btn {
+    width: 100%;
+    background: var(--gold);
+    border: none;
+    border-radius: var(--radius);
+    color: var(--bg);
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    padding: 16px;
+    margin-top: 8px;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .gen-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .gen-btn:active { transform: translateY(0); }
+  .gen-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+  /* ── RESULT ── */
+  #result-section {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+  .result-box {
+    background: var(--bg2);
+    border: 1.5px solid var(--gold-brd);
+    border-left: 4px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 22px 20px;
+    margin-bottom: 16px;
+  }
+  .result-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+  #prompt-text {
+    font-family: 'Courier New', monospace;
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: var(--grey1);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .copy-btn {
+    background: transparent;
+    border: 1.5px solid var(--gold);
+    border-radius: 8px;
+    color: var(--gold);
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 11px 20px;
+    transition: all 0.15s;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  .copy-btn:hover { background: var(--gold-bg); }
+  .copy-btn.copied { background: rgba(46,204,113,0.1); border-color: var(--green); color: var(--green); }
+
+  /* ── UPSELL ── */
+  .upsell {
+    background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+    border: 1.5px solid var(--gold-brd);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    text-align: center;
+  }
+  .upsell-star { font-size: 28px; margin-bottom: 10px; }
+  .upsell h3 {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .upsell p {
+    color: var(--grey1);
+    font-size: 14px;
+    margin-bottom: 16px;
+    line-height: 1.6;
+  }
+  .upsell-list {
+    list-style: none;
+    text-align: left;
+    max-width: 320px;
+    margin: 0 auto 20px;
+    display: grid;
+    gap: 6px;
+  }
+  .upsell-list li {
+    font-size: 13px;
+    color: var(--grey1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .upsell-list li::before {
+    content: '✓';
+    color: var(--gold);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .amazon-btn {
+    display: inline-block;
+    background: var(--gold);
+    border-radius: 8px;
+    color: var(--bg);
+    font-weight: 800;
+    font-size: 15px;
+    padding: 13px 28px;
+    text-decoration: none;
+    transition: opacity 0.15s;
+  }
+  .amazon-btn:hover { opacity: 0.88; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--bg2);
+    border-top: 2px solid var(--gold);
+    padding: 20px 24px;
+    text-align: center;
+  }
+  footer p {
+    color: var(--grey2);
+    font-size: 12px;
+  }
+  footer a { color: var(--gold); text-decoration: none; }
+
+  /* ── RESET BTN ── */
+  .reset-btn {
+    background: transparent;
+    border: none;
+    color: var(--grey2);
+    cursor: pointer;
+    font-size: 13px;
+    font-family: var(--font-body);
+    padding: 8px 0;
+    text-decoration: underline;
+    display: block;
+    margin: 0 auto 20px;
+  }
+  .reset-btn:hover { color: var(--grey1); }
+
+  /* ── INFO BAR ── */
+  .info-bar {
+    background: var(--gold-bg);
+    border: 1px solid var(--gold-brd);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    color: var(--grey1);
+    text-align: center;
+  }
+  .info-bar strong { color: var(--gold); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge">🎾 Kostenlos & Sofort nutzbar</div>
+  <h1><span>KI im Verein</span> – Prompt-Generator</h1>
+  <p>Wähle deine Aufgabe, fülle 2–3 Felder aus und erhalte einen fertigen Prompt für ChatGPT oder Claude.</p>
+</header>
+
+<main>
+  <div class="info-bar">
+    <strong>So funktioniert's:</strong> Aufgabe wählen → Vereinsdaten eingeben → Prompt kopieren → In ChatGPT oder Claude einfügen → Fertig ✓
+  </div>
+
+  <!-- SCHRITT 1: KATEGORIE -->
+  <div class="step active" id="step1">
+    <div class="step-label">
+      <div class="step-num">1</div>
+      <div class="step-title">Was möchtest du erstellen?</div>
+    </div>
+    <div class="cat-grid">
+      <button class="cat-btn" onclick="selectCat(this,'email')">
+        <span class="cat-icon">📧</span>E-Mail
+      </button>
+      <button class="cat-btn" onclick="selectCat(this,'protokoll')">
+        <span class="cat-icon">📋</span>Protokoll
+      </button>
+      <button class="cat-btn" onclick="selectCat(this,'presse')">
+        <span class="cat-icon">📰</span>Pressemitteilung
+      </button>
+      <button class="cat-btn" onclick="selectCat(this,'social')">
+        <span class="cat-icon">📱</span>Social-Media-Post
+      </button>
+      <button class="cat-btn" onclick="selectCat(this,'foerder')">
+        <span class="cat-icon">💰</span>Förderantrag
+      </button>
+      <button class="cat-btn" onclick="selectCat(this,'einladung')">
+        <span class="cat-icon">✉️</span>Einladung
+      </button>
+      <button class="cat-btn" onclick="selectCat(this,'veranstaltung')">
+        <span class="cat-icon">🎉</span>Veranstaltung
+      </button>
+      <button class="cat-btn" onclick="selectCat(this,'dankschreiben')">
+        <span class="cat-icon">🙏</span>Dankschreiben
+      </button>
+    </div>
+  </div>
+
+  <!-- SCHRITT 2: FELDER -->
+  <div class="step" id="step2" style="display:none">
+    <div class="step-label">
+      <div class="step-num">2</div>
+      <div class="step-title">Deine Vereinsdaten eingeben</div>
+    </div>
+    <div class="fields" id="fields-container"></div>
+    <button class="gen-btn" id="gen-btn" onclick="generatePrompt()" disabled>
+      ✨ Prompt generieren
+    </button>
+  </div>
+
+  <!-- ERGEBNIS -->
+  <div id="result-section">
+    <button class="reset-btn" onclick="resetTool()">← Neue Aufgabe wählen</button>
+    <div class="result-box">
+      <div class="result-label">✓ Dein fertiger Prompt – direkt in ChatGPT oder Claude einfügen:</div>
+      <div id="prompt-text"></div>
+    </div>
+    <button class="copy-btn" id="copy-btn" onclick="copyPrompt()">
+      📋 Prompt kopieren
+    </button>
+
+    <!-- UPSELL -->
+    <div class="upsell">
+      <div class="upsell-star">📚</div>
+      <h3>Das war nur 1 von 100 Prompts</h3>
+      <p>Im Buch <strong>„KI im Verein"</strong> findest du 99 weitere fertige Prompts für jeden Bereich des Vereinslebens – sofort einsetzbar, kein Vorwissen nötig.</p>
+      <ul class="upsell-list">
+        <li>100 Prompts für jeden Vereinsanlass</li>
+        <li>Datenschutz-Leitfaden (DSGVO)</li>
+        <li>Schnellstart in 15 Minuten</li>
+        <li>Kostenloses Bonusmaterial für Buchleser</li>
+        <li>Von einer echten Vereinsvorständin geschrieben</li>
+      </ul>
+      <a class="amazon-btn" href="https://www.amazon.de" target="_blank">
+        Jetzt auf Amazon ansehen →
+      </a>
+      <br><br>
+      <p style="font-size:12px; color: var(--grey2);">
+        Fragen? <a href="mailto:ki-im-verein.bonus@web.de">ki-im-verein.bonus@web.de</a>
+      </p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <p>
+    <strong style="color:var(--gold)">KI im Verein</strong> · Claudia Zöllich · © 2026 ·
+    <a href="mailto:ki-im-verein.bonus@web.de">ki-im-verein.bonus@web.de</a>
+  </p>
+</footer>
+
+<script>
+  let selectedCat = null;
+
+  const configs = {
+    email: {
+      fields: [
+        { id:'verein',   label:'Vereinsname',         placeholder:'z. B. TC Blau-Weiß Musterstadt' },
+        { id:'anlass',   label:'Worum geht es?',      placeholder:'z. B. Beitragserhöhung, neue Trainingszeiten …' },
+        { id:'ton',      label:'Gewünschter Ton',      type:'select', options:['Freundlich & locker','Formell & sachlich','Herzlich & persönlich','Bestimmt & klar'] },
+        { id:'laenge',   label:'Länge (Wörter)',       type:'select', options:['Kurz (bis 100 Wörter)','Mittel (100–200 Wörter)','Lang (200–350 Wörter)'] },
+      ],
+      build: f => `Du bist ein erfahrener Texter für Vereinskommunikation.
+
+Schreibe eine E-Mail für den Verein „${f.verein}" zum Thema: ${f.anlass}.
+
+Ton: ${f.ton}.
+Länge: ${f.laenge}.
+
+Die E-Mail soll eine passende Betreffzeile haben, professionell wirken und alle Mitglieder klar informieren.
+Verwende [Name des Mitglieds] als Platzhalter für die persönliche Anrede.`
+    },
+
+    protokoll: {
+      fields: [
+        { id:'verein',   label:'Vereinsname',              placeholder:'z. B. SV Musterstadt 1965' },
+        { id:'datum',    label:'Datum der Sitzung',         placeholder:'z. B. 15. März 2026' },
+        { id:'ort',      label:'Ort der Sitzung',           placeholder:'z. B. Vereinsheim, Musterstraße 1' },
+        { id:'stichpunkte', label:'Deine Stichpunkte',     placeholder:'z. B. TOP 1: Mitglieder gestiegen auf 145 · TOP 2: Kasse 3.200 € · Beschluss: Kauf neuer Tore, max. 800 €, einstimmig …', multiline: true },
+      ],
+      build: f => `Du bist ein professioneller Schriftführer.
+
+Erstelle ein formelles Sitzungsprotokoll für den Verein „${f.verein}" aus folgenden Stichpunkten.
+
+Datum: ${f.datum}
+Ort: ${f.ort}
+
+Stichpunkte:
+${f.stichpunkte}
+
+Das Protokoll soll folgende Struktur haben:
+- Kopfzeile (Verein, Datum, Ort, Anwesende als Platzhalter)
+- Tagesordnungspunkte mit Beschlüssen und Abstimmungsergebnissen
+- Nächste Sitzung (als Platzhalter)
+- Unterschriften (als Platzhalter)
+
+Professionell, vollständig und sofort verwendbar.`
+    },
+
+    presse: {
+      fields: [
+        { id:'verein',   label:'Vereinsname',          placeholder:'z. B. FC Musterstadt' },
+        { id:'ereignis', label:'Was ist passiert?',    placeholder:'z. B. Wir haben die Stadtmeisterschaft gewonnen' },
+        { id:'details',  label:'Wichtige Details',     placeholder:'z. B. Datum, Ergebnis, beteiligte Personen, Besonderheiten …', multiline: true },
+        { id:'kontakt',  label:'Kontaktperson',        placeholder:'z. B. Max Mustermann, 0171 1234567' },
+      ],
+      build: f => `Du bist ein erfahrener PR-Texter.
+
+Schreibe eine professionelle Pressemitteilung für lokale Zeitungen.
+
+Verein: ${f.verein}
+Ereignis: ${f.ereignis}
+Details: ${f.details}
+Kontakt: ${f.kontakt}
+
+Die Pressemitteilung soll:
+- Dem journalistischen Standard entsprechen (W-Fragen im Lead)
+- Eine prägnante Überschrift und Unterzeile haben
+- Ein Zitat einer Vereinsperson enthalten (Platzhalter verwenden)
+- Mit Kontaktdaten enden
+- Ca. 250–300 Wörter lang sein`
+    },
+
+    social: {
+      fields: [
+        { id:'verein',    label:'Vereinsname & Sportart', placeholder:'z. B. Tennisverein TC Blau-Weiß' },
+        { id:'thema',     label:'Worüber willst du posten?', placeholder:'z. B. Spielergebnis, Veranstaltung, Trainingszeiten …' },
+        { id:'plattform', label:'Plattform',              type:'select', options:['Instagram','Facebook','Beide (Instagram & Facebook)'] },
+        { id:'anzahl',    label:'Anzahl Posts',           type:'select', options:['1 Post','3 verschiedene Varianten','4 Posts (eine Woche)'] },
+      ],
+      build: f => `Du bist ein Social-Media-Experte für Sportvereine.
+
+Erstelle ${f.anzahl} für ${f.plattform} für den Verein „${f.verein}".
+
+Thema: ${f.thema}
+
+Die Posts sollen:
+- Zur Zielgruppe (Vereinsmitglieder, Sportinteressierte) passen
+- Authentisch und nicht werblich klingen
+- Mit einem passenden Call-to-Action enden
+- Für ${f.plattform} optimiert sein (Länge, Stil, Hashtags)
+- 3–5 passende Hashtags pro Post enthalten`
+    },
+
+    foerder: {
+      fields: [
+        { id:'verein',   label:'Vereinsname',          placeholder:'z. B. Sportverein Musterstadt e. V.' },
+        { id:'projekt',  label:'Wofür braucht ihr Geld?', placeholder:'z. B. Kauf neuer Trainingsgeräte, Renovierung Umkleide …' },
+        { id:'betrag',   label:'Beantragter Betrag',   placeholder:'z. B. 5.000 €' },
+        { id:'nutzen',   label:'Wer profitiert?',      placeholder:'z. B. 80 Kinder aus der Region, Integration, Gesundheitsförderung …' },
+      ],
+      build: f => `Du bist ein erfahrener Fördermittelberater für gemeinnützige Vereine.
+
+Schreibe einen überzeugenden Begründungstext für einen Förderantrag.
+
+Verein: ${f.verein}
+Projekt: ${f.projekt}
+Beantragter Betrag: ${f.betrag}
+Nutzen und Zielgruppe: ${f.nutzen}
+
+Der Text soll:
+- Konkret und überzeugend sein (kein leeres Vereinsvokabular)
+- Den gesellschaftlichen Nutzen klar herausstellen
+- Die Notwendigkeit des Projekts begründen
+- Ca. 250 Wörter lang sein
+- Für einen deutschen Förderantrag (Kommune, Stiftung) geeignet sein`
+    },
+
+    einladung: {
+      fields: [
+        { id:'verein',   label:'Vereinsname',         placeholder:'z. B. Handballverein Musterstadt' },
+        { id:'anlass',   label:'Art der Einladung',   type:'select', options:['Mitgliederversammlung','Vorstandssitzung','Vereinsfest','Turnier','Sonstiges'] },
+        { id:'datum',    label:'Datum & Uhrzeit',     placeholder:'z. B. 15. März 2026, 19:00 Uhr' },
+        { id:'ort',      label:'Ort',                 placeholder:'z. B. Vereinsheim, Musterstraße 1' },
+      ],
+      build: f => `Du bist ein erfahrener Texter für Vereinskommunikation.
+
+Schreibe eine ${f.anlass === 'Sonstiges' ? 'formelle Einladung' : `Einladung zur ${f.anlass}`} für den Verein „${f.verein}".
+
+Datum: ${f.datum}
+Ort: ${f.ort}
+
+Die Einladung soll:
+- Freundlich und professionell klingen
+- Alle relevanten Informationen klar kommunizieren
+- Eine passende Betreffzeile haben
+- Maximal 200 Wörter lang sein
+- Mit einer herzlichen Schlussformel enden`
+    },
+
+    veranstaltung: {
+      fields: [
+        { id:'verein',      label:'Vereinsname',          placeholder:'z. B. SV Musterstadt' },
+        { id:'veranstaltung', label:'Art der Veranstaltung', placeholder:'z. B. Sommerfest, Turnier, Jahresfeier …' },
+        { id:'datum',       label:'Datum',                placeholder:'z. B. 21. Juni 2026' },
+        { id:'gaeste',      label:'Erwartete Gästezahl',  placeholder:'z. B. ca. 150 Personen' },
+      ],
+      build: f => `Du bist ein erfahrener Veranstaltungsplaner für Vereine.
+
+Erstelle eine vollständige Planungs-Checkliste für das folgende Event:
+
+Verein: ${f.verein}
+Veranstaltung: ${f.veranstaltung}
+Datum: ${f.datum}
+Gästezahl: ${f.gaeste}
+
+Die Checkliste soll:
+- Nach Zeitphasen gegliedert sein (3 Monate vorher, 4 Wochen, 1 Woche, Tag selbst, Nachbereitung)
+- Alle wichtigen Bereiche abdecken (Genehmigungen, Catering, Technik, Helfer, Kommunikation, Sicherheit)
+- Als abhakbare Liste formatiert sein
+- Praxisnah und vollständig sein`
+    },
+
+    dankschreiben: {
+      fields: [
+        { id:'verein',    label:'Vereinsname',         placeholder:'z. B. TC Blau-Weiß Musterstadt' },
+        { id:'empfaenger', label:'An wen?',            type:'select', options:['Freiwillige Helfer','Sponsoren','Mitglieder','Stadt/Kommune','Trainer'] },
+        { id:'anlass',    label:'Wofür bedankst du dich?', placeholder:'z. B. Unterstützung beim Sommerfest, Spende, jahrelange Treue …' },
+        { id:'ton',       label:'Ton',                 type:'select', options:['Herzlich & persönlich','Formell & offiziell','Warmherzig & aufrichtig'] },
+      ],
+      build: f => `Du bist ein erfahrener Texter für Vereinskommunikation.
+
+Schreibe ein ${f.ton.toLowerCase()}es Dankschreiben an ${f.empfaenger} des Vereins „${f.verein}".
+
+Anlass: ${f.anlass}
+
+Das Schreiben soll:
+- Aufrichtig und nicht übertrieben klingen
+- Den konkreten Beitrag der Geehrten würdigen
+- Zeigen wie wichtig dieser Einsatz für den Verein ist
+- Die Tür für zukünftige Zusammenarbeit offenhalten
+- Ca. 150 Wörter lang sein`
+    },
+  };
+
+  function selectCat(btn, cat) {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedCat = cat;
+
+    const step2 = document.getElementById('step2');
+    step2.style.display = 'block';
+    step2.classList.add('active');
+
+    buildFields(cat);
+    document.getElementById('result-section').style.display = 'none';
+
+    setTimeout(() => step2.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+  }
+
+  function buildFields(cat) {
+    const cfg = configs[cat];
+    const container = document.getElementById('fields-container');
+    container.innerHTML = '';
+
+    cfg.fields.forEach(f => {
+      const div = document.createElement('div');
+      div.className = 'field';
+
+      const label = document.createElement('label');
+      label.textContent = f.label;
+      div.appendChild(label);
+
+      if (f.type === 'select') {
+        const sel = document.createElement('select');
+        sel.id = 'f_' + f.id;
+        f.options.forEach(o => {
+          const opt = document.createElement('option');
+          opt.value = o; opt.textContent = o;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener('change', checkFields);
+        div.appendChild(sel);
+      } else if (f.multiline) {
+        const ta = document.createElement('textarea');
+        ta.id = 'f_' + f.id;
+        ta.placeholder = f.placeholder;
+        ta.rows = 4;
+        ta.style.cssText = 'width:100%;background:var(--bg3);border:1.5px solid var(--grey3);border-radius:8px;color:var(--white);font-family:var(--font-body);font-size:14px;padding:11px 14px;outline:none;resize:vertical;';
+        ta.addEventListener('input', checkFields);
+        ta.addEventListener('focus', () => ta.style.borderColor = 'var(--gold)');
+        ta.addEventListener('blur',  () => ta.style.borderColor = 'var(--grey3)');
+        div.appendChild(ta);
+      } else {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.id = 'f_' + f.id;
+        inp.placeholder = f.placeholder;
+        inp.addEventListener('input', checkFields);
+        div.appendChild(inp);
+      }
+      container.appendChild(div);
+    });
+
+    checkFields();
+  }
+
+  function checkFields() {
+    if (!selectedCat) return;
+    const cfg = configs[selectedCat];
+    const allFilled = cfg.fields.every(f => {
+      const el = document.getElementById('f_' + f.id);
+      return el && el.value.trim().length > 0;
+    });
+    document.getElementById('gen-btn').disabled = !allFilled;
+  }
+
+  function getFieldValues() {
+    const vals = {};
+    if (!selectedCat) return vals;
+    configs[selectedCat].fields.forEach(f => {
+      const el = document.getElementById('f_' + f.id);
+      vals[f.id] = el ? el.value.trim() : '';
+    });
+    return vals;
+  }
+
+  function generatePrompt() {
+    const vals = getFieldValues();
+    const prompt = configs[selectedCat].build(vals);
+    document.getElementById('prompt-text').textContent = prompt;
+
+    const rs = document.getElementById('result-section');
+    rs.style.display = 'block';
+    document.getElementById('copy-btn').textContent = '📋 Prompt kopieren';
+    document.getElementById('copy-btn').classList.remove('copied');
+
+    setTimeout(() => rs.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  }
+
+  function copyPrompt() {
+    const text = document.getElementById('prompt-text').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = '✓ Kopiert! Jetzt in ChatGPT oder Claude einfügen';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '📋 Prompt kopieren';
+        btn.classList.remove('copied');
+      }, 3000);
+    });
+  }
+
+  function resetTool() {
+    selectedCat = null;
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('result-section').style.display = 'none';
+    document.getElementById('step1').scrollIntoView({ behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
